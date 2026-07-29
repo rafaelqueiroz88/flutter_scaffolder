@@ -1,15 +1,14 @@
 import 'dart:io';
 
 void main(List<String> args) async {
-  // 1. Processar argumentos CLI
   if (args.isEmpty) {
     _printUsage();
     exit(1);
   }
 
   String? rawResource;
-  String suffix = 'view'; // Valor padrão caso o argumento não seja informado
-  String widgetType = 'stateless'; // Valor padrão ('stateless' ou 'stateful')
+  String suffix = 'view';
+  String widgetType = 'stateless';
 
   for (final arg in args) {
     if (arg.startsWith('--widget-suffix=') ||
@@ -29,29 +28,24 @@ void main(List<String> args) async {
   }
 
   if (rawResource == null || rawResource.isEmpty) {
-    print('❌ Erro: Por favor, informe o nome do recurso.');
+    print('❌ Error: Resource name is needed');
     _printUsage();
     exit(1);
   }
 
-  // 2. Tratar casing
   final snakeCase = _toSnakeCase(rawResource);
   final pascalCase = _toPascalCase(rawResource);
 
   final suffixSnake = _toSnakeCase(suffix);
   final suffixPascal = _toPascalCase(suffix);
 
-  // Pluralizar a pasta visual (ex: screen -> screens, view -> views)
   final viewDirName = suffixSnake.endsWith('s')
       ? suffixSnake
       : '${suffixSnake}s';
 
   final isStateful = widgetType == 'stateful';
-
-  // 3. Caminho base
   final basePath = 'lib/app/resources/$snakeCase';
 
-  // Pastas a serem criadas
   final directories = [
     '$basePath/labels',
     '$basePath/models',
@@ -60,23 +54,19 @@ void main(List<String> args) async {
     '$basePath/widgets',
   ];
 
-  print('🚀 Gerando recurso: $snakeCase...');
+  print('🚀 Building resources for: $snakeCase...');
   print(
-    '   - Sufixo: "$suffixSnake" | Pasta: "$viewDirName" | Tipo: "${isStateful ? 'StatefulWidget' : 'StatelessWidget'}"',
+    '   - Sufix: "$suffixSnake" | Directory: "$viewDirName" | Widget Type: "${isStateful ? 'StatefulWidget' : 'StatelessWidget'}"',
   );
 
-  // 4. Criar as pastas se não existirem
   for (final dirPath in directories) {
     final dir = Directory(dirPath);
     if (!await dir.exists()) {
       await dir.create(recursive: true);
-      print('  📁 Criado: $dirPath');
+      print('  📁 built: $dirPath');
     }
   }
 
-  // 5. Conteúdos dos arquivos
-
-  // Arquivo Labels
   final labelsContent =
       '''
 class ${pascalCase}${suffixPascal}Labels {
@@ -85,13 +75,11 @@ class ${pascalCase}${suffixPascal}Labels {
 }
 ''';
 
-  // Arquivo Model
   final modelContent =
       '''
 class $pascalCase {}
 ''';
 
-  // Estrutura do Widget conforme o tipo
   final String widgetCode;
   if (isStateful) {
     widgetCode =
@@ -122,7 +110,6 @@ class $pascalCase$suffixPascal extends StatelessWidget {
 }''';
   }
 
-  // Arquivo View / Screen / Page
   final viewContent =
       '''
 import 'package:flutter/material.dart';
@@ -131,7 +118,6 @@ import '../labels/${snakeCase}_${suffixSnake}_labels.dart';
 $widgetCode
 ''';
 
-  // 6. Criar os arquivos nos caminhos correspondentes
   await _createFile(
     '$basePath/labels/${snakeCase}_${suffixSnake}_labels.dart',
     labelsContent,
@@ -142,19 +128,18 @@ $widgetCode
     viewContent,
   );
 
-  print('✨ Recurso "$snakeCase" gerado com sucesso!');
+  print('✨ Resource "$snakeCase" successfuly done!');
 }
 
 void _printUsage() {
-  print('Exemplo de uso:');
-  print('  dart run bin/scaffold.dart perfil_usuario');
-  print('  dart run bin/scaffold.dart perfil_usuario --widget-suffix=screen');
+  print('Help:');
+  print('  dart run bin/scaffolder.dart user_profile');
+  print('  dart run bin/scaffolder.dart user_profile --widget-suffix=page');
   print(
-    '  dart run bin/scaffold.dart perfil_usuario --widget-suffix=screen --widget-type=stateful',
+    '  dart run bin/scaffolder.dart user_profile --widget-suffix=screen --widget-type=stateful',
   );
 }
 
-/// Utilitários para formatar textos (camel, pascal, snake)
 String _toSnakeCase(String text) {
   return text
       .replaceAllMapped(RegExp(r'([A-Z])'), (match) => '_${match.group(1)}')
@@ -178,8 +163,8 @@ Future<void> _createFile(String path, String content) async {
   final file = File(path);
   if (!await file.exists()) {
     await file.writeAsString(content);
-    print('  📄 Criado: $path');
+    print('  📄 Created: $path');
   } else {
-    print('  ⚠️  Já existe (ignorado): $path');
+    print('  ⚠️  Already exists (ignored): $path');
   }
 }
