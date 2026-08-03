@@ -52,6 +52,7 @@ void main(List<String> args) async {
     '$basePath/services',
     '$basePath/$viewDirName',
     '$basePath/widgets',
+    '$basePath/providers',
   ];
 
   print('🚀 Building resources for: $snakeCase...');
